@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>CROMÁTICA TV - Overlay Dinámico</title>
+  <link rel="stylesheet" href="../config/tema.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 1920px; height: 1080px;
+      background: transparent;
+      font-family: var(--font-main);
+      overflow: hidden;
+    }
+
+    /* 0. MARCA DE AGUA / LOGO OFICIAL ARRIBA A LA IZQUIERDA */
+    .top-brand {
+      position: absolute;
+      top: 44px;
+      left: 56px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      opacity: 0.95;
+      z-index: 5;
+    }
+    .top-brand img.logo {
+      height: 46px;
+      width: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 12px rgba(0,0,0,0.75));
+    }
+    .top-brand img.flor {
+      height: 44px;
+      width: 44px;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 12px rgba(0,0,0,0.75));
+    }
+
+    /* 1. PATROCINADORES FLOTANTES UNO POR UNO (Esquina Superior Izquierda) */
+    .floating-sponsor {
+      position: absolute;
+      top: 114px;
+      left: 56px;
+      width: 310px;
+      padding: 18px 22px 22px;
+      border-radius: 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      opacity: 0;
+      transform: translateX(-30px) scale(0.95);
+      transition: all 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: none;
+      z-index: 4;
+    }
+    .floating-sponsor.visible {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+    }
+    .fs-tag {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.72);
+    }
+    .fs-logo-box {
+      width: 100%;
+      height: 125px;
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 20px;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+    }
+    .fs-logo-box img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    .fs-logo-box img.switching {
+      opacity: 0;
+      transform: scale(0.92);
+    }
+
+    /* 2. CINTILLO DE INVITADO / BANDA (Abajo a la izquierda) */
+    .lower-third {
+      position: absolute;
+      bottom: 64px;
+      left: 56px;
+      display: flex;
+      align-items: center;
+      opacity: 0;
+      transform: translateY(30px);
+      transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: none;
+    }
+    .lower-third.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .lt-circle {
+      width: 96px; height: 96px;
+      background: var(--ctv-white);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      z-index: 2;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.5);
+      color: #070709;
+    }
+    .lt-box {
+      padding: 20px 44px 20px 68px;
+      margin-left: -48px;
+      min-width: 480px;
+      border-radius: 30px;
+    }
+    .lt-kicker {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.65);
+      margin-bottom: 4px;
+    }
+    .lt-name {
+      font-size: 38px;
+      font-weight: 800;
+      color: var(--ctv-white);
+      line-height: 1.08;
+    }
+    .lt-desc {
+      font-size: 19px;
+      font-weight: 500;
+      color: var(--ctv-text-soft);
+      margin-top: 4px;
+    }
+
+    /* 3. ROTADOR DISCRETO ABAJO A LA DERECHA */
+    .auto-ticker {
+      position: absolute;
+      bottom: 64px;
+      right: 56px;
+      padding: 18px 32px;
+      border-radius: 24px;
+      text-align: right;
+      min-width: 380px;
+      transition: opacity 0.4s ease;
+    }
+    .ticker-label {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: rgba(255,255,255,0.6);
+      text-transform: uppercase;
+    }
+    .ticker-value {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ctv-white);
+      margin-top: 4px;
+    }
+
+    /* 4. PANTALLA STANDBY / AGRADECIMIENTOS (Cubre todo cuando el equipo descansa) */
+    .standby-screen {
+      position: absolute;
+      inset: 0;
+      background-color: var(--ctv-bg-black);
+      background-image: var(--grad-espectro);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.6s ease;
+      z-index: 20;
+    }
+    .standby-screen.active {
+      opacity: 1;
+    }
+    .standby-card {
+      width: 1280px;
+      padding: 60px 72px;
+      text-align: center;
+    }
+    .standby-flor {
+      width: 96px;
+      height: 96px;
+      object-fit: contain;
+      margin-bottom: 16px;
+    }
+    .standby-title {
+      font-size: 56px;
+      font-weight: 800;
+      color: var(--ctv-white);
+      margin-bottom: 16px;
+    }
+    .standby-msg {
+      font-size: 24px;
+      color: var(--ctv-text-soft);
+      line-height: 1.45;
+      margin-bottom: 36px;
+    }
+    .standby-sponsors {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 20px;
+      padding-top: 28px;
+      border-top: 1px solid rgba(255,255,255,0.18);
+    }
+    .sb-item {
+      height: 64px;
+      max-width: 180px;
+      background: rgba(255, 255, 255, 0.94);
+      padding: 8px 16px;
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .sb-item img {
+      max-height: 100%; max-width: 100%; object-fit: contain;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Logo oficial + Flor de Cromática en esquina superior izquierda -->
+  <div class="top-brand">
+    <img src="../assets/flor.png" alt="Flor Cromática" class="flor">
+    <img src="../assets/logo_blanco.png" alt="Cromática" class="logo">
+  </div>
+
+  <!-- Tarjeta flotante de Patrocinadores uno por uno (Esquina superior izquierda) -->
+  <div class="cromatica-card floating-sponsor" id="floatingSponsor">
+    <div class="fs-tag">ALIADO OFICIAL</div>
+    <div class="fs-logo-box">
+      <img src="../assets/patrocinadores/elPase.png" alt="Patrocinador" id="fsImg">
+    </div>
+  </div>
+
+  <!-- Cintillo dinámico (Entrevistas o Conciertos) -->
+  <div class="lower-third" id="ltBox">
+    <div class="lt-circle" id="ltIcon"></div>
+    <div class="cromatica-card lt-box">
+      <div class="lt-kicker" id="ltKicker">ENTREVISTA EN VIVO</div>
+      <div class="lt-name" id="ltName">Nombre del Invitado</div>
+      <div class="lt-desc" id="ltDesc">Proyecto · Arte · Música</div>
+    </div>
+  </div>
+
+  <!-- Rotador automático discreto abajo a la derecha -->
+  <div class="cromatica-card auto-ticker" id="autoTicker">
+    <div class="ticker-label" id="tickerLabel">EXPO CROMÁTICA</div>
+    <div class="ticker-value" id="tickerValue">ARTE · CULTURA · MÚSICA · EMPRENDIMIENTO</div>
+  </div>
+
+  <!-- Modo Standby / Agradecimientos -->
+  <div class="standby-screen" id="standbyScreen">
+    <div class="grain-overlay"></div>
+    <div class="cromatica-card standby-card">
+      <img src="../assets/flor.png" alt="Flor Cromática" class="standby-flor">
+      <div class="standby-title" id="sbTitle">EXPO CROMÁTICA</div>
+      <div class="standby-msg" id="sbMsg">Gracias por acompañarnos en esta jornada de arte, cultura, música y emprendimiento. Volvemos en unos minutos.</div>
+      
+      <div class="standby-sponsors">
+        <div class="sb-item"><img src="../assets/patrocinadores/elPase.png" alt="El Pase"></div>
+        <div class="sb-item"><img src="../assets/patrocinadores/foro9.png" alt="Foro 9"></div>
+        <div class="sb-item"><img src="../assets/patrocinadores/globalVision.png" alt="Global Vision"></div>
+        <div class="sb-item"><img src="../assets/patrocinadores/hamUrbans.jpeg" alt="Ham Urbans"></div>
+        <div class="sb-item"><img src="../assets/patrocinadores/image.png" alt="Patrocinador"></div>
+        <div class="sb-item"><img src="../assets/patrocinadores/mariaMorales.png" alt="Maria Morales"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const iconos = {
+      artista: `<svg width="44" height="44" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`,
+      musica: `<svg width="42" height="42" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h18v18H3V3zm2 2v14h3v-6H7V5H5zm5 0v8H9v6h6v-6h-1V5h-4zm7 0v8h-1v6h3V5h-2z"/></svg>`
+    };
+
+    // Lista exacta de tus 6 patrocinadores en assets/patrocinadores/
+    const listaPatrocinadores = [
+      "../assets/patrocinadores/elPase.png",
+      "../assets/patrocinadores/foro9.png",
+      "../assets/patrocinadores/globalVision.png",
+      "../assets/patrocinadores/hamUrbans.jpeg",
+      "../assets/patrocinadores/image.png",
+      "../assets/patrocinadores/mariaMorales.png"
+    ];
+    let idxSponsor = 0;
+    let intervaloSponsors = null;
+
+    function iniciarRotacionSponsors() {
+      if (intervaloSponsors) return;
+      const imgEl = document.getElementById('fsImg');
+      imgEl.src = listaPatrocinadores[idxSponsor];
+
+      intervaloSponsors = setInterval(() => {
+        imgEl.classList.add('switching');
+        setTimeout(() => {
+          idxSponsor = (idxSponsor + 1) % listaPatrocinadores.length;
+          imgEl.src = listaPatrocinadores[idxSponsor];
+          imgEl.classList.remove('switching');
+        }, 350);
+      }, 4000); // Cambia cada 4 segundos
+    }
+
+    function detenerRotacionSponsors() {
+      if (intervaloSponsors) {
+        clearInterval(intervaloSponsors);
+        intervaloSponsors = null;
+      }
+    }
+
+    // Mensajes discretos abajo a la derecha
+    const mensajesRotativos = [
+      { label: "EXPO CROMÁTICA", val: "ARTE · CULTURA · MÚSICA · EMPRENDIMIENTO" },
+      { label: "SÍGUENOS EN REDES", val: "@EXPOCROMATICA" },
+      { label: "CROMÁTICA TV", val: "TRANSMISIÓN OFICIAL EN VIVO" }
+    ];
+    let idxMensaje = 0;
+    setInterval(() => {
+      idxMensaje = (idxMensaje + 1) % mensajesRotativos.length;
+      const box = document.getElementById('autoTicker');
+      box.style.opacity = 0;
+      setTimeout(() => {
+        document.getElementById('tickerLabel').textContent = mensajesRotativos[idxMensaje].label;
+        document.getElementById('tickerValue').textContent = mensajesRotativos[idxMensaje].val;
+        box.style.opacity = 1;
+      }, 400);
+    }, 12000);
+
+    // Sincronización con el panel de control
+    function aplicarEstado() {
+      const raw = localStorage.getItem('cromatica_live_state');
+      if (!raw) return;
+      const state = JSON.parse(raw);
+
+      // 1. Cintillo
+      const lt = document.getElementById('ltBox');
+      if (state.mostrarCintillo) {
+        document.getElementById('ltKicker').textContent = state.kicker;
+        document.getElementById('ltName').textContent = state.nombre;
+        document.getElementById('ltDesc').textContent = state.desc;
+        document.getElementById('ltIcon').innerHTML = iconos[state.icono] || iconos.artista;
+        lt.classList.add('visible');
+      } else {
+        lt.classList.remove('visible');
+      }
+
+      // 2. Patrocinadores flotantes
+      const fs = document.getElementById('floatingSponsor');
+      if (state.mostrarPatrocinadores) {
+        fs.classList.add('visible');
+        iniciarRotacionSponsors();
+      } else {
+        fs.classList.remove('visible');
+        detenerRotacionSponsors();
+      }
+
+      // 3. Standby / Descanso
+      const sb = document.getElementById('standbyScreen');
+      if (state.modoStandby) {
+        document.getElementById('sbTitle').textContent = state.sbTitulo || "EXPO CROMÁTICA";
+        document.getElementById('sbMsg').textContent = state.sbMensaje || "Volvemos en un momento.";
+        sb.classList.add('active');
+      } else {
+        sb.classList.remove('active');
+      }
+    }
+
+    window.addEventListener('storage', aplicarEstado);
+    setInterval(aplicarEstado, 600);
+  </script>
+</body>
+</html>

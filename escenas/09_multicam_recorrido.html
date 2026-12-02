@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>CROMÁTICA TV - Recorrido PiP</title>
+  <link rel="stylesheet" href="../config/tema.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 1920px; height: 1080px;
+      background: transparent;
+      font-family: var(--font-main);
+      overflow: hidden;
+    }
+
+    /* Marco redondeado transparente para la cámara móvil o foto (Esquina superior derecha) */
+    .pip-frame {
+      position: absolute;
+      top: 56px;
+      right: 56px;
+      width: 520px;
+      height: 310px;
+      border-radius: 32px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+      pointer-events: none;
+    }
+
+    /* Pastilla blanca con etiqueta arriba de la ventanita */
+    .pip-badge {
+      position: absolute;
+      top: -16px;
+      left: 28px;
+      background: var(--ctv-white);
+      color: #070709;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      padding: 6px 18px;
+      border-radius: 999px;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+    }
+  </style>
+</head>
+<body>
+  <div class="pip-frame">
+    <div class="pip-badge" id="pipLabel">● RECORRIDO EN VIVO</div>
+  </div>
+
+  <script>
+    const p = new URLSearchParams(window.location.search);
+    if (p.get('etiqueta')) document.getElementById('pipLabel').textContent = p.get('etiqueta');
+  </script>
+</body>
+</html>
